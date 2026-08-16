@@ -4,6 +4,6 @@ resource "azurerm_resource_group" "rg-prod" {
   location = "West Europe"
 }
 resource "azurerm_resource_group" "rg-dev" {
-  name     = "RG-dev_1"
+  name     = "RG-dev"
   location = "West Europe"
 }
