@@ -12,8 +12,3 @@ provider "azurerm" {
   features {}
 }
 
-# Create a resource group
-resource "azurerm_resource_group" "rg-prod" {
-  name     = "RG-prod_1"
-  location = "West Europe"
-}
