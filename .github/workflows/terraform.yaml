@@ -1,25 +1,58 @@
-name: Terraform Azure Pipeline
+name: Terraform Plan
 
 on:
   push:
     branches:
-      - main
       - feature/new-RG
 
   pull_request:
     branches:
       - main
 
+permissions:
+  id-token: write
+  contents: read
+
+env:
+  AZURE_SUBSCRIPTION_ID: "469bef44-919c-4052-8859-74f4facc4506"
+  AZURE_TENANT_ID: "7b3a777f-8295-4c27-9341-e6ac1c3e4b35"
+  AZURE_CLIENT_ID: "4613cc7c-48ae-4edf-847e-f0cbf7313219"
+
 jobs:
-  terraform:
+  terraform-plan:
+    name: Terraform Plan
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout code
+      - name: Checkout Code
         uses: actions/checkout@v4
+
+      - name: Azure Login
+        uses: azure/login@v2
+        with:
+          client-id: ${{ env.AZURE_CLIENT_ID }}
+          tenant-id: ${{ env.AZURE_TENANT_ID }}
+          subscription-id: ${{ env.AZURE_SUBSCRIPTION_ID }}
+
+      - name: Verify Azure Subscription
+        run: |
+          az account show
+          az account set --subscription "$AZURE_SUBSCRIPTION_ID"
+
+          CURRENT_SUBSCRIPTION=$(az account show --query id -o tsv)
+
+          if [ "$CURRENT_SUBSCRIPTION" != "$AZURE_SUBSCRIPTION_ID" ]; then
+            echo "ERROR: Wrong Azure subscription selected."
+            exit 1
+          fi
+
+          echo "Azure subscription verified successfully."
 
       - name: Setup Terraform
         uses: hashicorp/setup-terraform@v3
+
+      - name: Terraform Format Check
+        run: terraform fmt -check -recursive
 
       - name: Terraform Init
         run: terraform init
@@ -28,4 +61,4 @@ jobs:
         run: terraform validate
 
       - name: Terraform Plan
-        run: terraform plan
+        run: terraform plan -out=tfplan
